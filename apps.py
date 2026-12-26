@@ -4,9 +4,9 @@ import pandas as pd
 import joblib
 from catboost import CatBoostRegressor
 from geopy.distance import geodesic
-import folium
-from streamlit_folium import st_folium
-import requests
+#import folium
+#from streamlit_folium import st_folium
+#import requests
 
 # Load trained models
 cat_model = CatBoostRegressor()
@@ -19,9 +19,13 @@ traffic_mapping = {"Low": 1, "Medium": 2, "High": 3}
 battery_health_mapping = {"Healthy": 0, "Aging": 1, "Degraded": 2}
 
 # Streamlit UI
-st.title("EV Range Prediction & Optimized Bike Route Finder")
-st.write("Enter the details below to predict the estimated EV range and find the best bike-friendly route to a charging station.")
-
+#st.title("EV Range Prediction & Optimized Bike Route Finder")
+#st.write("Enter the details below to predict the estimated EV range and find the best bike-friendly route to a charging station.")
+st.title("EV Range Prediction & Charging Station Feasibility")
+st.write(
+    "Enter the details below to predict the estimated EV range "
+    "and check whether your EV can reach a charging station."
+)
 # User Inputs
 ride_duration = st.number_input("Ride Duration (minutes)", min_value=1, value=30)
 distance = st.number_input("Distance Traveled (km)", min_value=0.1, value=10.5)
@@ -74,44 +78,131 @@ if 'rf_pred' not in st.session_state:
     st.session_state.rf_pred = None
 
 # Prediction Button
+# if st.button("Predict EV Range 🚀"):
+#     try:
+#         st.session_state.rf_pred = rf_model.predict(input_data)[0]
+#         st.session_state.catboost_pred = cat_model.predict(input_scaled)[0]
+#         st.subheader("Predicted EV Range:")
+#         st.write(f"🚗 **CatBoost Prediction:** {st.session_state.catboost_pred:.2f} km")
+#         st.write(f"🌲 **Random Forest Prediction:** {st.session_state.rf_pred:.2f} km")
+#     except Exception as e:
+#         st.error(f"⚠️ Prediction Error: {e}")
+
+# if st.session_state.catboost_pred is not None:
+#     st.subheader("Predicted EV Range (Previous Prediction):")
+#     st.write(f"🚗 **CatBoost Prediction:** {st.session_state.catboost_pred:.2f} km")
+#     st.write(f"🌲 **Random Forest Prediction:** {st.session_state.rf_pred:.2f} km")
+
+
+# Prediction Button
 if st.button("Predict EV Range 🚀"):
     try:
         st.session_state.rf_pred = rf_model.predict(input_data)[0]
         st.session_state.catboost_pred = cat_model.predict(input_scaled)[0]
-        st.subheader("Predicted EV Range:")
-        st.write(f"🚗 **CatBoost Prediction:** {st.session_state.catboost_pred:.2f} km")
-        st.write(f"🌲 **Random Forest Prediction:** {st.session_state.rf_pred:.2f} km")
+
     except Exception as e:
+        st.session_state.rf_pred = None
+        st.session_state.catboost_pred = None
         st.error(f"⚠️ Prediction Error: {e}")
 
+# Display Prediction Results
 if st.session_state.catboost_pred is not None:
-    st.subheader("Predicted EV Range (Previous Prediction):")
-    st.write(f"🚗 **CatBoost Prediction:** {st.session_state.catboost_pred:.2f} km")
-    st.write(f"🌲 **Random Forest Prediction:** {st.session_state.rf_pred:.2f} km")
+    st.subheader("Predicted EV Range:")
 
-st.subheader("Find the Best Bike-Friendly Route to a Charging Station")
+    st.write(
+        f"🚗 **CatBoost Prediction:** "
+        f"{st.session_state.catboost_pred:.2f} km"
+    )
+
+    st.write(
+        f"🌲 **Random Forest Prediction:** "
+        f"{st.session_state.rf_pred:.2f} km"
+    )
+
+
+# st.subheader("Find the Best Bike-Friendly Route to a Charging Station")
+
+# start_lat = st.number_input("Current Latitude", value=12.9716)
+# start_lon = st.number_input("Current Longitude", value=77.5946)
+# station_lat = st.number_input("Charging Station Latitude", value=12.9352)
+# station_lon = st.number_input("Charging Station Longitude", value=77.6245)
+
+# if st.session_state.catboost_pred is not None:
+#     api_key = "YOUR_API_KEY"
+#     coordinates = [[start_lon, start_lat], [station_lon, station_lat]]
+#     url = "https://api.openrouteservice.org/v2/directions/cycling-regular"
+#     headers = {'Authorization': api_key, 'Content-Type': 'application/json'}
+#     data = {'coordinates': coordinates, 'format': 'geojson'}
+#     response = requests.post(url, headers=headers, json=data)
+
+#     if response.status_code == 200:
+#         geojson = response.json()
+#         route_map = folium.Map(location=[(start_lat + station_lat) / 2, (start_lon + station_lon) / 2], zoom_start=13)
+#         folium.GeoJson(geojson, name='Bike Route').add_to(route_map)
+#         folium.Marker([start_lat, start_lon], tooltip="Current Location", icon=folium.Icon(color='blue')).add_to(route_map)
+#         folium.Marker([station_lat, station_lon], tooltip="Charging Station", icon=folium.Icon(color='green')).add_to(route_map)
+#         st_folium(route_map, width=700, height=500)
+#     else:
+#         st.error("Error fetching bike route from OpenRouteService API.")
+# else:
+#     st.info("Please run the prediction first to verify the feasibility of the trip.")
+
+
+st.subheader("Charging Station Distance")
 
 start_lat = st.number_input("Current Latitude", value=12.9716)
 start_lon = st.number_input("Current Longitude", value=77.5946)
+
 station_lat = st.number_input("Charging Station Latitude", value=12.9352)
 station_lon = st.number_input("Charging Station Longitude", value=77.6245)
 
-if st.session_state.catboost_pred is not None:
-    api_key = "YOUR_API_KEY"
-    coordinates = [[start_lon, start_lat], [station_lon, station_lat]]
-    url = "https://api.openrouteservice.org/v2/directions/cycling-regular"
-    headers = {'Authorization': api_key, 'Content-Type': 'application/json'}
-    data = {'coordinates': coordinates, 'format': 'geojson'}
-    response = requests.post(url, headers=headers, json=data)
+# Calculate distance to charging station
+start_location = (start_lat, start_lon)
+station_location = (station_lat, station_lon)
 
-    if response.status_code == 200:
-        geojson = response.json()
-        route_map = folium.Map(location=[(start_lat + station_lat) / 2, (start_lon + station_lon) / 2], zoom_start=13)
-        folium.GeoJson(geojson, name='Bike Route').add_to(route_map)
-        folium.Marker([start_lat, start_lon], tooltip="Current Location", icon=folium.Icon(color='blue')).add_to(route_map)
-        folium.Marker([station_lat, station_lon], tooltip="Charging Station", icon=folium.Icon(color='green')).add_to(route_map)
-        st_folium(route_map, width=700, height=500)
+distance_to_station = geodesic(
+    start_location,
+    station_location
+).kilometers
+
+st.write(
+    f"Distance to Charging Station: **{distance_to_station:.2f} km**"
+)
+
+# Check EV range feasibility
+# if st.session_state.catboost_pred is not None:
+
+#     if distance_to_station <= st.session_state.catboost_pred:
+#         st.success(
+#             "Your EV has sufficient predicted range to reach the charging station!"
+#         )
+#     else:
+#         st.error(
+#             "Warning: The charging station is beyond the predicted EV range."
+#         )
+
+# else:
+#     st.info("Please run the prediction first.")
+
+
+# Check EV range feasibility
+if st.session_state.catboost_pred is not None:
+
+    predicted_range = min(
+        st.session_state.catboost_pred,
+        st.session_state.rf_pred
+    )
+
+    st.write(f"Predicted available range: **{predicted_range:.2f} km**")
+
+    if distance_to_station <= predicted_range:
+        st.success(
+            "Your EV has sufficient predicted range to reach the charging station!"
+        )
     else:
-        st.error("Error fetching bike route from OpenRouteService API.")
+        st.error(
+            "Warning: The charging station is beyond the predicted EV range."
+        )
+
 else:
-    st.info("Please run the prediction first to verify the feasibility of the trip.")
+    st.info("Please run the prediction first.")
